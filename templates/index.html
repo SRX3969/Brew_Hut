@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ cafe.name }} — {{ cafe.tagline }} | Cozy Chai &amp; Filter Coffee Cafe in {{ cafe.city }}</title>
+  <meta name="description" content="Brew Hut is a warm neighborhood cafe in {{ cafe.city }} serving slow-simmered masala chai, Chikmagalur filter kaapi, and fresh oven bakes. Order pickup or reserve a table.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ cafe.name }} — Where Every Cup Tells A Story">
+  <meta property="og:description" content="Authentic masala chai, Chikmagalur filter kaapi, and comforting cafe plates served warm in {{ cafe.city }}.">
+  <meta property="og:image" content="{{ url_for('static', filename='logo.png', _external=True) }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#7a3b16">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CafeOrCoffeeShop",
+    "name": {{ cafe.name|tojson }},
+    "description": "Authentic masala chai, Chikmagalur filter kaapi, and warm oven bakes in Mysuru.",
+    "servesCuisine": ["Indian Chai", "Filter Coffee", "Bakery", "Cafe Snacks"],
+    "priceRange": "₹",
+    "telephone": {{ cafe.phone_display|tojson }},
+    "email": {{ cafe.email|tojson }},
+    "image": {{ url_for('static', filename='logo.png', _external=True)|tojson }},
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": {{ cafe.street|tojson }},
+      "addressLocality": {{ cafe.city|tojson }},
+      "addressRegion": {{ cafe.region|tojson }},
+      "postalCode": {{ cafe.postal_code|tojson }},
+      "addressCountry": "IN"
+    },
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        "opens": {{ cafe.opening_time|tojson }},
+        "closes": {{ cafe.closing_time|tojson }}
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  {% macro steam_plume(cls="") -%}
+  <svg class="steam-plume {{ cls }}" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+    <path class="steam-wisp steam-wisp--1" d="M26 84 C16 64, 38 46, 25 24 C19 14, 24 6, 30 2"/>
+    <path class="steam-wisp steam-wisp--2" d="M44 86 C55 66, 34 46, 47 22 C53 12, 47 5, 42 1"/>
+    <path class="steam-wisp steam-wisp--3" d="M62 82 C54 64, 70 46, 58 24 C53 15, 58 8, 63 3"/>
+    <path class="steam-wisp steam-wisp--light steam-wisp--4" d="M35 84 C43 64, 24 44, 37 20 C42 12, 37 6, 33 2"/>
+  </svg>
+  {%- endmacro %}
+  <!-- Hidden SVG filters for organic hand-torn watercolor brush edges -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="brush-edge" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="11" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="brush-edge-subtle" x="-6%" y="-6%" width="112%" height="112%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="5" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#hero-heading">Skip to main content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand-lockup" href="#home" aria-label="Brew Hut home">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Brew Hut circular hut and steaming cup logo" width="50" height="50" fetchpriority="high">
+        <span class="brand-lockup__text">
+          <span class="brand-lockup__name">{{ cafe.name }}</span>
+          <span class="brand-lockup__tag">{{ cafe.tagline }}</span>
+        </span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <ul class="primary-nav__list">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#feedback">Feedback</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="cart-trigger" id="open-cart-btn" aria-label="Open order bag, 0 items">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8h12l-1 12H7L6 8Z"/>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+          </svg>
+          <span class="cart-trigger__label">Order</span>
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+
+        <button type="button" class="nav-toggle" id="open-mobile-nav-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-dialog">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. HERO (Framed above the fold with both chair legs grounded at the bottom edge) -->
+    <section class="hero-section" id="home" aria-labelledby="hero-heading">
+      <div class="container hero-stage">
+        <div class="hero-cup-wrap hero-cup-wrap--left float-soft" aria-hidden="true">
+          <svg class="steam-plume" viewBox="0 0 90 90" fill="none">
+            <path class="steam-wisp steam-wisp--1" d="M30 78 C22 60, 40 44, 28 24 C22 14, 28 6, 34 2"/>
+            <path class="steam-wisp steam-wisp--2" d="M46 80 C55 62, 37 44, 49 24 C55 14, 49 6, 44 2"/>
+            <path class="steam-wisp steam-wisp--3" d="M62 76 C56 60, 68 46, 60 28"/>
+          </svg>
+          <img class="hero-accent-img" src="{{ url_for('static', filename='img/masala-chai.png') }}" alt="" width="270" height="270" fetchpriority="high">
+        </div>
+
+        <div class="hero-cup-wrap hero-cup-wrap--right float-soft-delayed" aria-hidden="true">
+          <svg class="steam-plume" viewBox="0 0 90 90" fill="none">
+            <path class="steam-wisp steam-wisp--2" d="M30 78 C22 60, 40 44, 28 24 C22 14, 28 6, 34 2"/>
+            <path class="steam-wisp steam-wisp--1" d="M46 80 C55 62, 37 44, 49 24 C55 14, 49 6, 44 2"/>
+            <path class="steam-wisp steam-wisp--3" d="M62 76 C56 60, 68 46, 60 28"/>
+          </svg>
+          <img class="hero-accent-img" src="{{ url_for('static', filename='img/sulaimani-chai.png') }}" alt="" width="260" height="260" fetchpriority="high">
+        </div>
+
+        <div class="hero-oval-wrap">
+          <div class="hero-dashed-ring" aria-hidden="true"></div>
+          <div class="hero-brush-blob" aria-hidden="true"></div>
+
+          <div class="hero-content">
+            <p class="eyebrow">Est. {{ cafe.established }} · {{ cafe.city }}</p>
+            <h1 id="hero-heading" tabindex="-1">Where Every Cup Tells A Story</h1>
+            <p class="hero-subtext">
+              Hand-pounded masala chai, slow-dripped Chikmagalur filter kaapi, and warm oven bakes served beneath our thatched bamboo hut.
+            </p>
+            <div class="hero-cta-row">
+              <a class="circle-arrow-link" href="#menu">
+                <span>Explore Menu</span>
+                <span class="circle-arrow" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/>
+                    <path d="m13 6 6 6-6 6"/>
+                  </svg>
+                </span>
+              </a>
+              <a class="circle-arrow-link" href="#about">
+                <span>Our Story</span>
+                <span class="circle-arrow" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/>
+                    <path d="m13 6 6 6-6 6"/>
+                  </svg>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <figure class="hero-table-figure">
+          <svg class="steam-plume hero-table-steam hero-table-steam--left" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path class="steam-wisp steam-wisp--1" d="M26 70 C20 54, 34 40, 24 22"/>
+            <path class="steam-wisp steam-wisp--2" d="M44 72 C52 54, 38 38, 48 18"/>
+          </svg>
+          <svg class="steam-plume hero-table-steam hero-table-steam--right" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <path class="steam-wisp steam-wisp--2" d="M26 70 C20 54, 34 40, 24 22"/>
+            <path class="steam-wisp steam-wisp--3" d="M44 72 C52 54, 38 38, 48 18"/>
+          </svg>
+          <img src="{{ url_for('static', filename='img/hero-table.png') }}" alt="Watercolor illustration of a wooden cafe bistro table with two curved chairs and steaming cups of chai" width="460" height="345" fetchpriority="high">
+          <div class="hero-floor-ground" aria-hidden="true"></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 2. ABOUT -->
+    <section class="about-section container" id="about" aria-labelledby="about-heading-1">
+      <div class="editorial-split reveal-on-scroll">
+        <div class="editorial-copy">
+          <h2 id="about-heading-1">A Little Taste of Timeless Charm</h2>
+          <p>
+            Brew Hut began with a single brass kettle, a handful of freshly crushed green cardamom, and a quiet veranda shaded by woven bamboo. We believe a neighbourhood cafe should never feel rushed — only the gentle hiss of steam, roasted Coorg beans, and unhurried conversation.
+          </p>
+          <a class="circle-arrow-link" href="#philosophy">
+            <span>Discover Our Story</span>
+            <span class="circle-arrow" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/>
+                <path d="m13 6 6 6-6 6"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+        <div class="editorial-art editorial-art--tilt-right">
+          <div class="arch-wash-frame arch-wash-frame--steaming">
+            <svg class="steam-plume about-steam" viewBox="0 0 90 90" fill="none" aria-hidden="true">
+              <path class="steam-wisp steam-wisp--1" d="M30 78 C22 60, 40 44, 28 24"/>
+              <path class="steam-wisp steam-wisp--2" d="M48 80 C56 60, 38 42, 50 20"/>
+              <path class="steam-wisp steam-wisp--3" d="M62 76 C56 60, 68 46, 60 28"/>
+            </svg>
+            <img src="{{ url_for('static', filename='img/about-cup.png') }}" alt="Steaming cup of spiced saffron chai with a brass spoon and cinnamon stick" width="380" height="380" loading="lazy">
+          </div>
+        </div>
+      </div>
+
+      <div class="editorial-split editorial-split--reversed reveal-on-scroll">
+        <div class="editorial-art editorial-art--tilt-left">
+          <div class="arch-wash-frame">
+            <img src="{{ url_for('static', filename='img/about-plate.png') }}" alt="Stoneware plate holding warm toasted bun maska and a golden butter croissant" width="380" height="380" loading="lazy">
+          </div>
+        </div>
+        <div class="editorial-copy">
+          <h2>Brewed Slowly, Served Warmly</h2>
+          <p>
+            Every morning starts before sunrise: tempering whole spices for our kulhad chai, resting our 80:20 peaberry decoction, and brushing warm milk buns with cultured butter straight off the cast iron.
+          </p>
+          <div class="feature-points">
+            <div class="feature-point">
+              <svg class="feature-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 15h16"/>
+                <path d="M6 15a6 6 0 0 1 12 0"/>
+                <path d="M12 7V5"/>
+                <path d="M3 18h18"/>
+              </svg>
+              <div>
+                <h3>Freshly Brewed</h3>
+                <p>Small-batch decoction and whole-spice chai steeped to order throughout the day.</p>
+              </div>
+            </div>
+            <div class="feature-point">
+              <svg class="feature-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+              </svg>
+              <div>
+                <h3>Handcrafted Flavours</h3>
+                <p>Single-estate Coorg coffee, palm jaggery, and house-baked cardamom loaves.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MENU -->
+    <section class="menu-section container" id="menu" aria-labelledby="menu-heading">
+      <div class="section-header-center reveal-on-scroll">
+        <h2 id="menu-heading">Comfort Food, Made With Love</h2>
+        <p class="section-lead">
+          From early-morning kulhad chai to evening filter kaapi and warm bakes, add your favourites to your pickup bag.
+        </p>
+      </div>
+
+      <div class="menu-controls" role="group" aria-label="Filter menu by category">
+        <button type="button" class="filter-chip is-active" data-category="All" aria-pressed="true">All</button>
+        {% for category in categories %}
+        <button type="button" class="filter-chip" data-category="{{ category }}" aria-pressed="false">{{ category }}</button>
+        {% endfor %}
+      </div>
+
+      <p class="visually-hidden" id="menu-filter-status" aria-live="polite"></p>
+
+      {% set steam_positions = {
+        'kadak-masala-chai': 'center',
+        'spiced-sulaimani-tea': 'center',
+        'kesar-badam-chai': 'center',
+        'mysuru-filter-kaapi': 'center',
+        'jaggery-hazelnut-latte': 'center',
+        'chai-bun-pairing': 'left',
+        'cardamom-walnut-cake': 'right',
+        'kaapi-cake-pairing': 'left'
+      } %}
+      <div class="menu-grid" id="menu-grid">
+        {% for category in categories %}
+          {% for item in grouped_menu.get(category, []) %}
+          {% set steam_pos = steam_positions.get(item.slug) %}
+          <article class="menu-card reveal-on-scroll" data-category="{{ item.category }}" data-item-id="{{ item.id }}">
+            <div class="menu-card__wash" aria-hidden="true"></div>
+            <div class="menu-card__body">
+              <div class="menu-card__media">
+                {% if steam_pos %}
+                {{ steam_plume('steam-plume--card steam-plume--card-' + steam_pos) }}
+                {% endif %}
+                <img src="{{ item.image_url }}" alt="{{ item.name }}" width="220" height="220" loading="lazy">
+              </div>
+              <span class="menu-card__cat">{{ item.category }}</span>
+              <h3 class="menu-card__title">{{ item.name }}</h3>
+              <p class="menu-card__desc">{{ item.description }}</p>
+              <p class="menu-card__price">₹{{ item.price_inr }}</p>
+              <div class="menu-card__actions" data-control-for="{{ item.id }}">
+                {% if item.available %}
+                <button type="button" class="btn-add-item" data-add-id="{{ item.id }}">Add to Order</button>
+                {% else %}
+                <span class="sold-out-pill">Sold Out Today</span>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 4. PHILOSOPHY ("Slow Down. Stay Awhile.") -->
+    <section class="philosophy-section container" id="philosophy" aria-labelledby="philosophy-heading">
+      <div class="philosophy-top reveal-on-scroll">
+        <h2 id="philosophy-heading">Slow Down.<br>Stay Awhile.</h2>
+        <div class="philosophy-intro">
+          <p>There is something grounding about sitting across from someone you care about, wrapping both hands around a warm kulhad, and letting the afternoon drift by.</p>
+          <a class="circle-arrow-link" href="#contact">
+            <span>Visit Brew Hut</span>
+            <span class="circle-arrow" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/>
+                <path d="m13 6 6 6-6 6"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <div class="philosophy-stage reveal-on-scroll">
+        <div class="philosophy-pillar philosophy-pillar--left">
+          <svg class="feature-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <h3>Slow Moments</h3>
+          <p>Good chai and filter coffee deserve unhurried company.</p>
+        </div>
+
+        <figure class="philosophy-medallion">
+          <div class="philosophy-medallion__wash" aria-hidden="true"></div>
+          {{ steam_plume('steam-plume--guests steam-plume--guests-left') }}
+          {{ steam_plume('steam-plume--guests steam-plume--guests-right') }}
+          <img src="{{ url_for('static', filename='img/philosophy-guests.png') }}" alt="Watercolor illustration of two guests smiling over warm cups of chai and coffee at a wooden table" width="380" height="380" loading="lazy">
+        </figure>
+
+        <div class="philosophy-pillars-right">
+          <div class="philosophy-pillar">
+            <svg class="feature-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 15h16"/>
+              <path d="M6 15a6 6 0 0 1 12 0"/>
+              <path d="M12 7V5"/>
+            </svg>
+            <h3>Timeless Recipes</h3>
+            <p>Whole spices toasted dry and single-origin Estate Arabica.</p>
+          </div>
+          <div class="philosophy-pillar">
+            <svg class="feature-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            </svg>
+            <h3>Warm Hospitality</h3>
+            <p>A bamboo-shaded corner where regulars feel right at home.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MOMENTS CAROUSEL -->
+    <section class="moments-section container" id="moments" aria-labelledby="moments-heading">
+      <div class="section-header-center reveal-on-scroll">
+        <h2 id="moments-heading">Made For Moments Worth Remembering</h2>
+        <p class="section-lead">Whether it is your morning filter kaapi, an afternoon catch-up, or a quiet evening under our warm hut lamp.</p>
+      </div>
+
+      <div class="moments-carousel" role="region" aria-roledescription="carousel" aria-label="Brew Hut moments">
+        <div class="moments-track" id="moments-track">
+          <article class="moment-card" data-moment-index="0">
+            <div class="moment-card__wash" aria-hidden="true"></div>
+            <div class="moment-card__inner">
+              <div class="moment-card__media">
+                {{ steam_plume('steam-plume--moment steam-plume--moment-guests') }}
+                <img class="moment-card__img" src="{{ url_for('static', filename='img/philosophy-guests.png') }}" alt="Friends talking over warm chai" width="110" height="110" loading="lazy">
+              </div>
+              <h3>Good Company</h3>
+              <p>Meet, talk, laugh, and linger over a second pot of masala chai.</p>
+            </div>
+          </article>
+
+          <article class="moment-card is-featured" data-moment-index="1">
+            <div class="moment-card__wash" aria-hidden="true"></div>
+            <div class="moment-card__inner">
+              <div class="moment-card__media">
+                {{ steam_plume('steam-plume--moment') }}
+                <img class="moment-card__img" src="{{ url_for('static', filename='img/about-cup.png') }}" alt="Steaming ceramic morning coffee cup" width="110" height="110" loading="lazy">
+              </div>
+              <h3>Slow Mornings</h3>
+              <p>Start the day gently with freshly dripped kaapi and warm bun maska.</p>
+            </div>
+          </article>
+
+          <article class="moment-card" data-moment-index="2">
+            <div class="moment-card__wash" aria-hidden="true"></div>
+            <div class="moment-card__inner">
+              <div class="moment-card__media">
+                {{ steam_plume('steam-plume--moment steam-plume--moment-right') }}
+                <img class="moment-card__img" src="{{ url_for('static', filename='img/cardamom-cake.png') }}" alt="Slice of cardamom walnut tea cake" width="110" height="110" loading="lazy">
+              </div>
+              <h3>Sweet Moments</h3>
+              <p>End the afternoon with fragrant cardamom walnut cake and spiced tea.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="carousel-controls">
+          <button type="button" class="circle-arrow-btn" id="carousel-prev" aria-label="Previous moment">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"/>
+              <path d="m11 6-6 6 6 6"/>
+            </svg>
+          </button>
+          <button type="button" class="carousel-pause-btn" id="carousel-toggle">Pause</button>
+          <button type="button" class="circle-arrow-btn" id="carousel-next" aria-label="Next moment">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/>
+              <path d="m13 6 6 6-6 6"/>
+            </svg>
+          </button>
+        </div>
+        <p class="visually-hidden" id="carousel-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- 6. GUEST FEEDBACK & CONTACT -->
+    <section class="visit-section container" id="feedback" aria-labelledby="feedback-heading">
+      <div class="visit-grid">
+        <!-- Guest Feedback Form & Recent Notes -->
+        <div class="parchment-panel reveal-on-scroll">
+          <h2 id="feedback-heading">Guest Feedback</h2>
+          <p class="panel-lead">Tried a kulhad chai, filter kaapi, or warm bake today? Tell us how your cup tasted.</p>
+
+          <form id="feedback-form" class="stacked-form" novalidate>
+            <div class="field">
+              <label for="fb-name">Your Name <span aria-hidden="true">*</span></label>
+              <input id="fb-name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" data-error="fb-name-err">
+              <p class="error-msg" id="fb-name-err">Please enter your name (at least 2 characters).</p>
+            </div>
+
+            <fieldset class="rating-fieldset">
+              <legend>Rating <span aria-hidden="true">*</span></legend>
+              <div class="rating-stars" role="group" aria-label="Choose 1 to 5 stars">
+                {% for star in range(1, 6) %}
+                <input class="visually-hidden rating-radio" type="radio" id="fb-rate-{{ star }}" name="rating" value="{{ star }}" {% if star == 5 %}checked{% endif %}>
+                <label class="rating-star-label is-filled" for="fb-rate-{{ star }}" data-star="{{ star }}">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                  </svg>
+                  <span class="visually-hidden">{{ star }} star{{ '' if star == 1 else 's' }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="fb-favorite">Favourite Sip or Bite (optional)</label>
+              <select id="fb-favorite" name="favorite_item">
+                <option value="">Overall Cafe Visit</option>
+                {% for category in categories %}
+                  {% for item in grouped_menu.get(category, []) %}
+                  <option value="{{ item.name }}">{{ item.name }}</option>
+                  {% endfor %}
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fb-comment">Your Review or Suggestion <span aria-hidden="true">*</span></label>
+              <span class="field-hint" id="fb-comment-hint">Minimum 5 characters.</span>
+              <textarea id="fb-comment" name="comment" rows="3" required minlength="5" maxlength="600" aria-describedby="fb-comment-hint" placeholder="The cardamom aroma in the kulhad chai was lovely..." data-error="fb-comment-err"></textarea>
+              <p class="error-msg" id="fb-comment-err">Please share at least 5 characters of feedback.</p>
+            </div>
+
+            <button type="submit" class="btn-primary" id="feedback-submit">Post Feedback</button>
+            <div class="form-feedback" id="feedback-status" role="status" aria-live="polite"></div>
+          </form>
+
+          <div class="feedback-wall">
+            <h3>Recent Guest Notes</h3>
+            <p class="empty-note" id="feedback-empty" {% if recent_feedback %}hidden{% endif %}>
+              No guest notes yet — share how your cup tasted above.
+            </p>
+            <ul class="feedback-list" id="feedback-list">
+              {% for fb in recent_feedback %}
+              <li class="feedback-note">
+                <div class="feedback-note__top">
+                  <strong>{{ fb.name }}</strong>
+                  <span class="feedback-note__rating" aria-label="{{ fb.rating }} out of 5 stars">{{ fb.rating }}/5 ★</span>
+                </div>
+                {% if fb.favorite_item %}
+                <p class="feedback-note__fav">{{ fb.favorite_item }}</p>
+                {% endif %}
+                <p class="feedback-note__text">{{ fb.comment }}</p>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+
+        <!-- Contact Form & Location Map -->
+        <div class="parchment-panel reveal-on-scroll" id="contact">
+          <h2>Write &amp; Visit Us</h2>
+          <p class="panel-lead">Questions about catering trays, private gatherings, or freshly roasted coffee bags?</p>
+
+          <form id="contact-form" class="stacked-form" novalidate>
+            <div class="field-row">
+              <div class="field">
+                <label for="cnt-name">Your Name <span aria-hidden="true">*</span></label>
+                <input id="cnt-name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" data-error="cnt-name-err">
+                <p class="error-msg" id="cnt-name-err">Please enter your name.</p>
+              </div>
+              <div class="field">
+                <label for="cnt-email">Email Address <span aria-hidden="true">*</span></label>
+                <span class="field-hint" id="cnt-email-hint">Format: you@example.com</span>
+                <input id="cnt-email" name="email" type="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required maxlength="160" aria-describedby="cnt-email-hint" data-error="cnt-email-err">
+                <p class="error-msg" id="cnt-email-err">Enter an email address in the format you@example.com.</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="cnt-message">Message <span aria-hidden="true">*</span></label>
+              <span class="field-hint" id="cnt-msg-hint">Minimum 10 characters.</span>
+              <textarea id="cnt-message" name="message" rows="3" required minlength="10" maxlength="1200" aria-describedby="cnt-msg-hint" data-error="cnt-msg-err"></textarea>
+              <p class="error-msg" id="cnt-msg-err">Please write a message of at least 10 characters.</p>
+            </div>
+
+            <button type="submit" class="btn-primary" id="contact-submit">Send Message</button>
+            <div class="form-feedback" id="contact-feedback" role="status" aria-live="polite"></div>
+          </form>
+
+          <div class="visit-details">
+            <div>
+              <p><strong>Hours:</strong> {{ cafe.hours_display }}</p>
+              <p><strong>Address:</strong> {{ cafe.street }}, {{ cafe.city }}, {{ cafe.region }} {{ cafe.postal_code }}</p>
+              <p class="visit-links">
+                <a href="tel:{{ cafe.phone_href }}">{{ cafe.phone_display }}</a> ·
+                <a href="{{ cafe.whatsapp_href }}" target="_blank" rel="noopener noreferrer">WhatsApp</a> ·
+                <a href="{{ cafe.instagram_href }}" target="_blank" rel="noopener noreferrer">Instagram ({{ cafe.instagram_handle }})</a>
+              </p>
+            </div>
+            <div class="map-frame">
+              <iframe
+                title="Map showing Brew Hut at 14 Temple Road, Vontikoppal, Mysuru"
+                src="{{ cafe.map_embed_url }}"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. FOOTER IN LARGE DASHED OVAL -->
+  <footer class="site-footer container">
+    <div class="footer-oval-shell">
+      <div class="footer-oval-wash" aria-hidden="true"></div>
+      <div class="footer-oval-dashed" aria-hidden="true"></div>
+      <img class="footer-grinder-art" src="{{ url_for('static', filename='img/coffee-grinder.png') }}" alt="" width="230" height="230" loading="lazy" aria-hidden="true">
+
+      <div class="footer-content">
+        <nav class="footer-top-nav" aria-label="Footer navigation">
+          <a href="#home">Home</a>
+          <a href="#about">About</a>
+          <a href="#menu">Menu</a>
+          <a href="#feedback">Feedback</a>
+          <a href="#contact">Contact</a>
+        </nav>
+
+        <div class="footer-columns">
+          <div class="footer-brand-col">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Brew Hut badge" width="96" height="96" loading="lazy">
+            <p class="footer-tagline">{{ cafe.tagline }}</p>
+          </div>
+
+          <div>
+            <h2>Contact Us</h2>
+            <ul class="footer-list">
+              <li><a href="mailto:{{ cafe.email }}">{{ cafe.email }}</a></li>
+              <li><a href="tel:{{ cafe.phone_href }}">{{ cafe.phone_display }}</a></li>
+              <li><a href="{{ cafe.whatsapp_href }}" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2>Address &amp; Hours</h2>
+            <p>{{ cafe.street }}<br>{{ cafe.city }}, {{ cafe.region }} {{ cafe.postal_code }}</p>
+            <p class="footer-hours">{{ cafe.hours_display }}</p>
+            <p><a href="{{ cafe.map_link_url }}" target="_blank" rel="noopener noreferrer">Open Map Directions</a></p>
+          </div>
+
+          <div>
+            <h2>Follow Brew Hut</h2>
+            <div class="social-links" aria-label="Brew Hut social media">
+              <a class="social-btn" href="{{ cafe.instagram_href }}" target="_blank" rel="noopener noreferrer" aria-label="Follow Brew Hut on Instagram">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5"/>
+                  <circle cx="12" cy="12" r="4"/>
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+                </svg>
+                <span>Instagram</span>
+              </a>
+              <a class="social-btn" href="{{ cafe.whatsapp_href }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with Brew Hut on WhatsApp">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+                <span>WhatsApp</span>
+              </a>
+              <a class="social-btn" href="{{ cafe.facebook_href }}" target="_blank" rel="noopener noreferrer" aria-label="Follow Brew Hut on Facebook">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                </svg>
+                <span>Facebook</span>
+              </a>
+              <a class="social-btn" href="{{ cafe.youtube_href }}" target="_blank" rel="noopener noreferrer" aria-label="Watch Brew Hut on YouTube">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.94 2C5.12 20 12 20 12 20s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
+                  <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/>
+                </svg>
+                <span>YouTube</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <p class="footer-copyright">All Rights Reserved &copy; {{ current_year }} {{ cafe.name }} · {{ cafe.city }}</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Subtle Floating Add-to-Bag Toast -->
+  <div class="cart-toast" id="cart-toast" role="status" aria-live="polite" hidden>
+    <span id="cart-toast-text"></span>
+    <button type="button" class="cart-toast__btn" id="cart-toast-open">View Bag</button>
+  </div>
+
+  <!-- Native Modal <dialog>: Mobile Navigation Drawer -->
+  <dialog id="mobile-nav-dialog" class="nav-drawer" closedby="any" aria-label="Site navigation">
+    <div class="nav-drawer__panel">
+      <div class="nav-drawer__head">
+        <span class="brand-lockup__name">{{ cafe.name }}</span>
+        <button type="button" class="icon-close-btn" id="close-mobile-nav-btn" aria-label="Close navigation menu" autofocus>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <nav aria-label="Mobile">
+        <ul class="mobile-nav-list">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#feedback">Feedback</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </dialog>
+
+  <!-- Native Modal <dialog>: Cart & Pickup Checkout Drawer -->
+  <dialog id="cart-dialog" class="cart-drawer" closedby="any" aria-labelledby="cart-dialog-title">
+    <div class="cart-drawer__panel">
+      <div class="cart-drawer__head">
+        <div>
+          <h1 id="cart-dialog-title">Your Order Bag</h1>
+          <p class="cart-drawer__sub">Freshly brewed for counter pickup at {{ cafe.city }}</p>
+        </div>
+        <button type="button" class="icon-close-btn" id="close-cart-btn" aria-label="Close order bag" autofocus>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="cart-drawer__body">
+        <div id="cart-empty-state" class="cart-empty">
+          <p>Your cup tray is still empty.</p>
+          <a href="#menu" class="btn-outline" id="cart-browse-link">Browse Chai &amp; Coffee</a>
+        </div>
+
+        <ul class="cart-items-list" id="cart-items-list"></ul>
+
+        <form id="checkout-form" class="stacked-form cart-checkout-form" hidden novalidate>
+          <div class="cart-summary-row">
+            <span>Estimated Total</span>
+            <strong id="cart-total-display">₹0</strong>
+          </div>
+
+          <div class="field">
+            <label for="ord-name">Your Name <span aria-hidden="true">*</span></label>
+            <input id="ord-name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" data-error="ord-name-err">
+            <p class="error-msg" id="ord-name-err">Please enter your name for pickup.</p>
+          </div>
+
+          <div class="field">
+            <label for="ord-phone">Phone Number <span aria-hidden="true">*</span></label>
+            <span class="field-hint" id="ord-phone-hint">We call when your cups are ready.</span>
+            <input id="ord-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required minlength="7" maxlength="24" aria-describedby="ord-phone-hint" data-error="ord-phone-err">
+            <p class="error-msg" id="ord-phone-err">Enter a valid 7 to 15 digit phone number.</p>
+          </div>
+
+          <div class="field">
+            <label for="ord-notes">Brew Notes (optional)</label>
+            <input id="ord-notes" name="notes" type="text" maxlength="300" placeholder="Less sugar, extra ginger, takeaway...">
+          </div>
+
+          <button type="submit" class="btn-primary" id="order-submit">Place Pickup Order</button>
+        </form>
+
+        <div class="form-feedback" id="order-feedback" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

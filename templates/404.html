@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Something Spilled' if is_server_error else 'Page Not Found' }} | {{ cafe.name }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="error-page-body">
+  <main class="error-card">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Brew Hut logo" width="84" height="84">
+    <h1>{{ 'A Cup Spilled in the Kitchen' if is_server_error else 'That Table Could Not Be Found' }}</h1>
+    <p>{{ 'Something went wrong on our end. Please try again in a moment.' if is_server_error else 'The page you looked for is no longer here, or the address may have a typo.' }}</p>
+    <a class="btn-primary" href="{{ url_for('index') }}">Return to Brew Hut</a>
+  </main>
+</body>
+</html>

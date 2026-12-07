@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brew Hut — Kitchen &amp; Desk Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin-body">
+  <header class="site-header site-header--compact">
+    <div class="container header-inner">
+      <a class="brand-lockup" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Brew Hut logo" width="48" height="48">
+        <span class="brand-lockup__text">
+          <span class="brand-lockup__name">{{ cafe.name }}</span>
+          <span class="brand-lockup__tag">Kitchen &amp; Desk</span>
+        </span>
+      </a>
+      <div class="admin-header-actions">
+        <a class="btn-outline" href="{{ url_for('index') }}">Back to Cafe Site</a>
+        {% if authenticated %}
+        <form method="post" action="{{ url_for('admin_logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn-primary">Sign Out</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    {% if not authenticated %}
+    <section class="admin-login-card" aria-labelledby="admin-login-heading">
+      <h1 id="admin-login-heading">Admin Desk Sign-In</h1>
+      <p class="section-lead">Enter the counter password from <code>ADMIN_PASSWORD</code> to view incoming orders, table bookings, and guest notes.</p>
+      {% if not env_configured %}
+      <div class="form-feedback form-feedback--error" role="alert">
+        <code>ADMIN_PASSWORD</code> is not set in the server environment yet. Set it before signing in.
+      </div>
+      {% endif %}
+      {% if error %}
+      <div class="form-feedback form-feedback--error" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin') }}" class="stacked-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label for="admin-password">Admin Password</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required autofocus>
+        </div>
+        <button type="submit" class="btn-primary">Open Desk View</button>
+      </form>
+    </section>
+    {% else %}
+    <div class="admin-overview">
+      <div>
+        <h1>Cafe Desk Overview</h1>
+        <p class="section-lead">Recent takeaway orders, guest feedback, and contact messages.</p>
+      </div>
+      <div class="admin-stats" aria-label="Summary counts">
+        <div class="stat-pill"><span>{{ orders|length }}</span> Orders</div>
+        <div class="stat-pill"><span>{{ feedbacks|length }}</span> Feedback</div>
+        <div class="stat-pill"><span>{{ contacts|length }}</span> Messages</div>
+      </div>
+    </div>
+
+    <section class="admin-panel" aria-labelledby="orders-heading">
+      <div class="admin-panel__head">
+        <h2 id="orders-heading">Orders</h2>
+        <a class="btn-outline" href="{{ url_for('admin_export_csv', dataset='orders') }}">Export Orders CSV</a>
+      </div>
+      {% if orders %}
+      <div class="table-scroll">
+        <table class="admin-table">
+          <caption>Customer orders with server-verified INR totals</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Guest</th>
+              <th scope="col">Items</th>
+              <th scope="col">Total</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Placed</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <th scope="row">#{{ order.id }}</th>
+              <td>
+                <strong>{{ order.customer_name }}</strong><br>
+                <span class="muted">{{ order.phone }}</span>
+              </td>
+              <td>{{ order.summary or '—' }}</td>
+              <td class="num-col">₹{{ order.total_inr }}</td>
+              <td>{{ order.notes or '—' }}</td>
+              <td>{{ order.created_at }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin_update_order_status', order_id=order.id) }}" class="inline-status-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <label class="visually-hidden" for="status-{{ order.id }}">Status for order {{ order.id }}</label>
+                  <select id="status-{{ order.id }}" name="status">
+                    {% for st in statuses %}
+                    <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn-mini">Save</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty-note">No orders placed yet. Orders submitted from the cart drawer will appear here.</p>
+      {% endif %}
+    </section>
+
+    <section class="admin-panel" aria-labelledby="feedback-admin-heading">
+      <div class="admin-panel__head">
+        <h2 id="feedback-admin-heading">Guest Feedback</h2>
+        <a class="btn-outline" href="{{ url_for('admin_export_csv', dataset='feedback') }}">Export Feedback CSV</a>
+      </div>
+      {% if feedbacks %}
+      <div class="table-scroll">
+        <table class="admin-table">
+          <caption>Guest ratings and reviews submitted on Brew Hut</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Guest</th>
+              <th scope="col">Rating</th>
+              <th scope="col">Favourite Item</th>
+              <th scope="col">Feedback</th>
+              <th scope="col">Submitted</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fb in feedbacks %}
+            <tr>
+              <th scope="row">#{{ fb.id }}</th>
+              <td><strong>{{ fb.name }}</strong></td>
+              <td class="num-col">{{ fb.rating }} / 5</td>
+              <td>{{ fb.favorite_item or '—' }}</td>
+              <td>{{ fb.comment }}</td>
+              <td>{{ fb.created_at }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty-note">No guest feedback recorded yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="admin-panel" aria-labelledby="messages-heading">
+      <div class="admin-panel__head">
+        <h2 id="messages-heading">Contact Messages</h2>
+        <a class="btn-outline" href="{{ url_for('admin_export_csv', dataset='contacts') }}">Export Messages CSV</a>
+      </div>
+      {% if contacts %}
+      <div class="table-scroll">
+        <table class="admin-table">
+          <caption>Messages submitted via the cafe contact form</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">From</th>
+              <th scope="col">Message</th>
+              <th scope="col">Received</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for msg in contacts %}
+            <tr>
+              <th scope="row">#{{ msg.id }}</th>
+              <td>
+                <strong>{{ msg.name }}</strong><br>
+                <a href="mailto:{{ msg.email }}">{{ msg.email }}</a>
+              </td>
+              <td>{{ msg.message }}</td>
+              <td>{{ msg.created_at }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty-note">No contact messages yet.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
