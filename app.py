@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import sqlite3
+import tempfile
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from typing import Any
@@ -25,6 +26,7 @@ from flask import (
     session,
     url_for,
 )
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -188,19 +190,26 @@ EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s.]+\.[^@\s]{2,}$")
 
 def create_app() -> Flask:
     """Create and configure the Flask application instance."""
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     secret_key = os.environ.get("SECRET_KEY", "").strip()
     if not secret_key:
         secret_key = secrets.token_hex(32)
     app.config["SECRET_KEY"] = secret_key
-    app.config["DATABASE_PATH"] = os.environ.get(
-        "DATABASE_PATH", os.path.join(BASE_DIR, "brew_hut.db")
-    )
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-    with app.app_context():
-        init_db(app.config["DATABASE_PATH"])
+    db_path = resolve_database_path()
+    try:
+        init_db(db_path)
+    except (OSError, sqlite3.OperationalError):
+        fallback_path = os.path.join(tempfile.gettempdir(), "brew_hut.db")
+        if os.path.abspath(db_path) != os.path.abspath(fallback_path):
+            db_path = fallback_path
+            init_db(db_path)
+        else:
+            raise
+    app.config["DATABASE_PATH"] = db_path
 
     @app.teardown_appcontext
     def close_db(_exc: BaseException | None) -> None:
@@ -220,7 +229,6 @@ def create_app() -> Flask:
         return {
             "cafe": CAFE_INFO,
             "current_year": datetime.now(IST).year,
-            "csrf_token": get_csrf_token(),
         }
 
     # --- Public Pages & SEO ---
@@ -235,6 +243,10 @@ def create_app() -> Flask:
             categories=CATEGORIES,
             recent_feedback=recent_feedback,
         )
+
+    @app.get("/favicon.ico")
+    def favicon_ico() -> Response:
+        return redirect(url_for("static", filename="favicon.png"), code=308)
 
     @app.get("/robots.txt")
     def robots_txt() -> Response:
@@ -487,6 +499,7 @@ def create_app() -> Flask:
                 authenticated=False,
                 env_configured=bool(admin_password),
                 error=error,
+                csrf_token=get_csrf_token(),
             )
 
         db = get_db()
@@ -514,6 +527,7 @@ def create_app() -> Flask:
             feedbacks=feedback_rows,
             contacts=contacts_rows,
             statuses=ORDER_STATUSES,
+            csrf_token=get_csrf_token(),
         )
 
     @app.post("/admin/logout")
@@ -608,12 +622,32 @@ def create_app() -> Flask:
 # --- Database & Helpers ---
 
 
+def resolve_database_path() -> str:
+    """Return a writable SQLite path, using the temp directory on serverless hosts."""
+    configured = os.environ.get("DATABASE_PATH", "").strip()
+    is_serverless = bool(
+        os.environ.get("VERCEL")
+        or os.environ.get("VERCEL_ENV")
+        or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+    )
+    if configured:
+        if is_serverless and not os.path.isabs(configured):
+            return os.path.join(tempfile.gettempdir(), configured)
+        return configured
+    if is_serverless or not os.access(BASE_DIR, os.W_OK):
+        return os.path.join(tempfile.gettempdir(), "brew_hut.db")
+    return os.path.join(BASE_DIR, "brew_hut.db")
+
+
 def get_db() -> sqlite3.Connection:
     """Return a per-request SQLite connection with row factory and FK enforcement."""
     if "db" not in g:
         from flask import current_app
 
-        conn = sqlite3.connect(current_app.config["DATABASE_PATH"])
+        db_path = current_app.config["DATABASE_PATH"]
+        if not os.path.exists(db_path):
+            init_db(db_path)
+        conn = sqlite3.connect(db_path, timeout=15.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         g.db = conn
@@ -625,7 +659,7 @@ def init_db(db_path: str) -> None:
     parent = os.path.dirname(os.path.abspath(db_path))
     if parent:
         os.makedirs(parent, exist_ok=True)
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=15.0)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(
         """

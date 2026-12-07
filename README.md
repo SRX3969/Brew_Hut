@@ -13,18 +13,19 @@ Full-stack cafe web application built with **Python / Flask**, **SQLite**, seman
 ```
 Brew_Hut/
 ├── app.py                  # Flask app, SQLite schema/seed, REST APIs, /admin
-├── requirements.txt        # Python dependencies (Flask, gunicorn, Pillow)
+├── requirements.txt        # Python dependencies (Flask, gunicorn)
 ├── .env.example            # Environment variable template
 ├── templates/
 │   ├── index.html          # Main Brew Hut storefront
 │   ├── admin.html          # Staff admin desk
 │   └── 404.html            # Branded error page
-└── static/
-    ├── style.css           # Watercolor-parchment design system
-    ├── app.js              # Cart, filtering, carousel, accessible validation
-    ├── logo.png            # Circular Brew Hut badge
-    ├── favicon.png
-    └── img/                # Watercolor dish & scene illustrations
+└── public/
+    └── static/
+        ├── style.css       # Watercolor-parchment design system
+        ├── app.js          # Cart, filtering, carousel, accessible validation
+        ├── logo.png        # Circular Brew Hut badge
+        ├── favicon.png
+        └── img/            # Watercolor dish & scene illustrations
 ```
 
 ## Local Setup (Windows / macOS / Linux)
@@ -49,8 +50,12 @@ Brew_Hut/
    ```
    Visit `http://127.0.0.1:5000` (and `http://127.0.0.1:5000/admin`).
 
-## Production Deployment (`gunicorn app:app`)
-- **Render / Railway:**
+## Production Deployment
+- **Vercel (Zero-Config Flask):**
+  - Static assets live under `public/static/` so Vercel serves `/static/*` from its Edge CDN while `app.py` runs as a Python serverless function.
+  - On serverless runtimes without an explicit `DATABASE_PATH`, SQLite automatically initializes in `/tmp/brew_hut.db` (ephemeral per-instance storage; connect an external database such as Postgres or Turso for persistent orders/feedback across cold starts).
+  - Set `SECRET_KEY` and `ADMIN_PASSWORD` in **Project Settings → Environment Variables**.
+- **Render / Railway (`gunicorn app:app`):**
   - Build command: `pip install -r requirements.txt`
   - Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2`
   - Environment variables: `SECRET_KEY`, `ADMIN_PASSWORD`, and optional `DATABASE_PATH` (point to a persistent disk if your host uses ephemeral filesystems).
@@ -62,4 +67,4 @@ Brew_Hut/
 ## What to Customize
 1. **Cafe Details (`CAFE_INFO` in `app.py`):** Update street address, city, phone, email, WhatsApp link, Instagram handle, opening hours, and map coordinates.
 2. **Menu Items (`SEED_MENU` in `app.py`):** Edit dish names, descriptions, categories, INR prices, or image paths (delete `brew_hut.db` before restarting if you want `SEED_MENU` to re-seed from scratch).
-3. **Brand Visuals (`static/logo.png`, `static/style.css`):** Swap `logo.png` or adjust the CSS tokens (`--bg-parchment`, `--bg-tan`, `--ink-roast`, `--ink-espresso`) at the top of `static/style.css`.
+3. **Brand Visuals (`public/static/logo.png`, `public/static/style.css`):** Swap `logo.png` or adjust the CSS tokens (`--bg-parchment`, `--bg-tan`, `--ink-roast`, `--ink-espresso`) at the top of `public/static/style.css`.
