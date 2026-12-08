@@ -77,7 +77,9 @@
         <img src="{{ url_for('static', filename='logo.png') }}" alt="Brew Hut circular hut and steaming cup logo" width="50" height="50" fetchpriority="high">
         <span class="brand-lockup__text">
           <span class="brand-lockup__name">{{ cafe.name }}</span>
-          <span class="brand-lockup__tag">{{ cafe.tagline }}</span>
+          <span class="brand-lockup__tag brand-lockup__tag--justified">
+            {% for part in cafe.tagline.split() %}<span>{{ part }}</span>{% if not loop.last %} {% endif %}{% endfor %}
+          </span>
         </span>
       </a>
 
